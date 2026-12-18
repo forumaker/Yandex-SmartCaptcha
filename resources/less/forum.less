@@ -17,3 +17,13 @@
     width: 100%;
   }
 }
+
+// Invisible mode: the widget has no box of its own (Yandex places the
+// challenge and the data-processing notice itself), so it takes no space.
+.YandexSmartCaptcha--invisible {
+  margin: 0;
+
+  .YandexSmartCaptcha-container {
+    min-height: 0;
+  }
+}

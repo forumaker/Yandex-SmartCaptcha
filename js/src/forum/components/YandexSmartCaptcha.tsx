@@ -2,8 +2,24 @@ import Component from 'flarum/common/Component';
 import type Mithril from 'mithril';
 import loadSmartCaptcha from '../utils/loadSmartCaptcha';
 
-export default class YandexSmartCaptcha extends Component<{ state: any }> {
-  oncreate(vnode: Mithril.VnodeDOM<{ state: any }, this>) {
+export interface SmartCaptchaState {
+  token: string | null;
+  widgetId: number | string | null;
+  siteKey: string;
+  /** Render with `invisible: true` and run the check on submit. */
+  invisible: boolean;
+  /** Submit was pressed before the widget finished rendering. */
+  executeWhenReady: boolean;
+  /** Finishes the submit that is waiting for an invisible-mode token. */
+  pendingSubmit: (() => void) | null;
+  onCancel: () => void;
+  onFail: () => void;
+}
+
+export default class YandexSmartCaptcha extends Component<{ state: SmartCaptchaState }> {
+  private unsubscribers: Array<() => void> = [];
+
+  oncreate(vnode: Mithril.VnodeDOM<{ state: SmartCaptchaState }, this>) {
     super.oncreate(vnode);
 
     const state = this.attrs.state;
@@ -27,12 +43,11 @@ export default class YandexSmartCaptcha extends Component<{ state: any }> {
       .then(() => {
         if (!window.smartCaptcha || state.widgetId !== null) return;
 
-        state.widgetId = window.smartCaptcha.render(container, {
+        const widgetId = window.smartCaptcha.render(container, {
           sitekey: state.siteKey,
           hl: this.detectLanguage(),
-          callback: (token: string) => {
-            state.token = token;
-          },
+          invisible: state.invisible,
+          callback: (token: string) => this.receiveToken(token),
           'expired-callback': () => {
             state.token = null;
           },
@@ -41,19 +56,38 @@ export default class YandexSmartCaptcha extends Component<{ state: any }> {
           },
         });
 
+        state.widgetId = widgetId;
+
+        if (state.invisible) {
+          this.subscribe(widgetId);
+        }
+
         if (this.detectTheme() === 'dark') {
           container.style.filter = 'invert(0.87) hue-rotate(180deg)';
+        }
+
+        if (state.executeWhenReady) {
+          state.executeWhenReady = false;
+          window.smartCaptcha.execute(widgetId);
         }
       })
       .catch(() => {
         state.token = null;
+
+        if (state.invisible && (state.pendingSubmit || state.executeWhenReady)) {
+          state.executeWhenReady = false;
+          state.onFail();
+        }
       });
   }
 
-  onremove(vnode: Mithril.VnodeDOM<{ state: any }, this>) {
+  onremove(vnode: Mithril.VnodeDOM<{ state: SmartCaptchaState }, this>) {
     super.onremove(vnode);
 
     const state = this.attrs.state;
+
+    this.unsubscribers.forEach((unsubscribe) => unsubscribe());
+    this.unsubscribers = [];
 
     if (state?.widgetId !== null && window.smartCaptcha) {
       window.smartCaptcha.destroy(state.widgetId);
@@ -62,7 +96,51 @@ export default class YandexSmartCaptcha extends Component<{ state: any }> {
     if (state) {
       state.widgetId = null;
       state.token = null;
+      state.pendingSubmit = null;
+      state.executeWhenReady = false;
     }
+  }
+
+  receiveToken(token: string) {
+    const state = this.attrs.state;
+
+    if (typeof token !== 'string' || token === '') {
+      state.token = null;
+      return;
+    }
+
+    state.token = token;
+
+    const pendingSubmit = state.pendingSubmit;
+    if (pendingSubmit) {
+      state.pendingSubmit = null;
+      pendingSubmit();
+    }
+  }
+
+  subscribe(widgetId: number | string) {
+    const captcha = window.smartCaptcha;
+    if (!captcha?.subscribe) return;
+
+    const state = this.attrs.state;
+
+    this.unsubscribers.push(
+      captcha.subscribe(widgetId, 'challenge-hidden', () => {
+        // Closing the challenge may come just before the success callback,
+        // so only unlock the form; a late token still completes the submit.
+        if (!state.token) state.onCancel();
+      }),
+      captcha.subscribe(widgetId, 'token-expired', () => {
+        state.token = null;
+      }),
+      captcha.subscribe(widgetId, 'network-error', () => {
+        if (state.pendingSubmit) state.onFail();
+      }),
+      captcha.subscribe(widgetId, 'javascript-error', () => {
+        state.token = null;
+        if (state.pendingSubmit) state.onFail();
+      })
+    );
   }
 
   detectTheme(): 'dark' | 'light' {
@@ -109,8 +187,10 @@ export default class YandexSmartCaptcha extends Component<{ state: any }> {
   }
 
   view() {
+    const invisible = this.attrs.state?.invisible;
+
     return (
-      <div className="Form-group">
+      <div className={invisible ? 'Form-group YandexSmartCaptcha--invisible' : 'Form-group'}>
         <div className="YandexSmartCaptcha-container" />
       </div>
     );

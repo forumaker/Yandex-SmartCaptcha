@@ -34,6 +34,8 @@ return [
         ->default('forumaker-yandex-smart-captcha.server_key', '')
         ->default('forumaker-yandex-smart-captcha.signup', true)
         ->default('forumaker-yandex-smart-captcha.signin', false)
+        ->default('forumaker-yandex-smart-captcha.signup_invisible', false)
+        ->default('forumaker-yandex-smart-captcha.signin_invisible', false)
         ->serializeToForum(
             'forumaker-yandex-smart-captcha.site_key',
             'forumaker-yandex-smart-captcha.site_key'
@@ -46,6 +48,16 @@ return [
         ->serializeToForum(
             'forumaker-yandex-smart-captcha.signin',
             'forumaker-yandex-smart-captcha.signin',
+            'boolval'
+        )
+        ->serializeToForum(
+            'forumaker-yandex-smart-captcha.signup_invisible',
+            'forumaker-yandex-smart-captcha.signup_invisible',
+            'boolval'
+        )
+        ->serializeToForum(
+            'forumaker-yandex-smart-captcha.signin_invisible',
+            'forumaker-yandex-smart-captcha.signin_invisible',
             'boolval'
         ),
 

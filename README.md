@@ -6,6 +6,7 @@ Adds a [Captcha](https://cloud.yandex.ru/services/smartcaptcha) to the login and
 
 ## 🚀 Features
 - ✅ Captcha on login and/or registration — configurable separately
+- 👻 Optional [invisible mode](https://yandex.cloud/en/docs/smartcaptcha/concepts/invisible-captcha) per form: no checkbox, the check runs on submit and only suspicious visitors get a challenge
 - 🌙 Automatic dark/light theme detection based on the active Flarum theme
 - 🌍 Automatic language detection (ru, en, be, kk, tt, uk, uz, tr)
 
@@ -20,7 +21,8 @@ composer require forumaker/yandex-smartcaptcha:"*"
 1. Go to [Yandex Cloud Console → SmartCaptcha](https://console.yandex.cloud/)
 2. Create a new captcha and add your forum domain to the allowed hosts
 3. Copy the **Client key** and **Server key**
-4. In Yandex Cloud Console **disable** the Dynamic color scheme toggle. The extension detects the active Flarum theme automatically and applies the correct appearance
+4. Optionally turn on **Invisible captcha** for login and/or registration. Nothing changes on the Yandex Cloud side: the same keys work. Yandex shows a small data-processing notice in the corner of the page instead of the checkbox
+5. In Yandex Cloud Console **disable** the Dynamic color scheme toggle. The extension detects the active Flarum theme automatically and applies the correct appearance
 
 
 ## 📸 Screenshots

@@ -9,13 +9,15 @@ use forumaker\YandexSmartCaptcha\SmartCaptcha\SmartCaptcha;
 use forumaker\YandexSmartCaptcha\Validator\SmartCaptchaValidator;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Validation\Validator;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class AddValidatorRule
 {
     public function __construct(
         protected SettingsRepositoryInterface $settings,
         protected SmartCaptcha $captcha,
-        protected Container $container
+        protected Container $container,
+        protected TranslatorInterface $translator
     ) {
     }
 
@@ -35,6 +37,14 @@ class AddValidatorRule
                 return $this->captcha->verify($value, $ip);
             }
         );
+
+        // Without these the user would see the raw rule name
+        // ("validation.smartcaptcha") when Yandex rejects the token.
+        $message = $this->translator->trans('forumaker-yandex-smart-captcha.forum.validation.captcha_invalid');
+        $validator->setCustomMessages([
+            'smart-token.required' => $message,
+            'smart-token.smartcaptcha' => $message,
+        ]);
 
         if (
             $flarumValidator instanceof SmartCaptchaValidator

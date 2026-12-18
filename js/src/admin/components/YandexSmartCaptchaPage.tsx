@@ -24,7 +24,6 @@ export default class YandexSmartCaptchaPage extends ExtensionPage {
             'fas fa-key',
             'forumaker-yandex-smart-captcha.admin.sections.keys',
 
-            // 👇 ТЕКСТ СО ССЫЛКОЙ
             <div className="Form-group">
               <p className="helpText">
                 {app.translator.trans('forumaker-yandex-smart-captcha.admin.settings.create_here', {
@@ -71,12 +70,30 @@ export default class YandexSmartCaptchaPage extends ExtensionPage {
               })}
             </div>,
 
+            <div className="Form-group YandexSmartCaptcha-SettingsSection-sub">
+              {this.buildSettingComponent({
+                type: 'boolean',
+                setting: 'forumaker-yandex-smart-captcha.signup_invisible',
+                label: app.translator.trans('forumaker-yandex-smart-captcha.admin.settings.signup_invisible'),
+                help: app.translator.trans('forumaker-yandex-smart-captcha.admin.settings.invisible_help'),
+              })}
+            </div>,
+
             <div className="Form-group">
               {this.buildSettingComponent({
                 type: 'boolean',
                 setting: 'forumaker-yandex-smart-captcha.signin',
                 label: app.translator.trans('forumaker-yandex-smart-captcha.admin.settings.signin'),
                 help: app.translator.trans('forumaker-yandex-smart-captcha.admin.settings.signin_help'),
+              })}
+            </div>,
+
+            <div className="Form-group YandexSmartCaptcha-SettingsSection-sub">
+              {this.buildSettingComponent({
+                type: 'boolean',
+                setting: 'forumaker-yandex-smart-captcha.signin_invisible',
+                label: app.translator.trans('forumaker-yandex-smart-captcha.admin.settings.signin_invisible'),
+                help: app.translator.trans('forumaker-yandex-smart-captcha.admin.settings.invisible_help'),
               })}
             </div>
           )}
